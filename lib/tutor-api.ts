@@ -36,6 +36,13 @@ export async function getTutor(token: string, id: string) {
     return unwrap(await fetchTutor(token, id));
 }
 
+// --- Admin (sin caché: datos cambiantes y específicos del token) ---
+
+export async function getTutorsUncached(token: string, filters: TutorFilters = {}) {
+    const { data } = await api.get<TutorProfile[]>("/tutor", { ...withAuth(token), params: filters });
+    return data;
+}
+
 /** PUT /tutor/me (rol tutor): crea o reemplaza TODO el perfil. */
 export async function upsertMyTutorProfile(token: string, input: UpsertTutorProfileInput) {
     const { data } = await api.put<TutorProfile>("/tutor/me", input, withAuth(token));
