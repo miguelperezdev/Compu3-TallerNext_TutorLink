@@ -1,27 +1,40 @@
-import { describe, expect, it, vi } from "vitest";
-import { getTutors } from "./tutor-api";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "./api";
 import { getMyTutorProfile } from "./tutor-api";
 import { makeTutorProfile } from "@/test/fixtures";
 
-vi.mock("./tutor-api", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("./tutor-api")>();
-    return { ...actual, getTutors: vi.fn() };
+vi.mock("next/cache", () => ({
+    cacheLife: vi.fn(),
+    cacheTag: vi.fn()
+}));
+
+vi.mock("./api", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("./api")>();
+    return {
+        ...actual,
+        api: { ...actual.api, get: vi.fn() }
+    };
 });
 
 describe("getMyTutorProfile", () => {
+    beforeEach(() => vi.clearAllMocks());
+
     it("encuentra el perfil por user.id", async () => {
-        vi.mocked(getTutors).mockResolvedValue([
-            makeTutorProfile({ id: "otro", user: { ...makeTutorProfile().user, id: "otro-user" } }),
-            makeTutorProfile({ id: "mio" })
-        ]);
+        const profile = makeTutorProfile({ id: "mio" });
+        const otro = makeTutorProfile({
+            id: "otro",
+            user: { ...makeTutorProfile().user, id: "otro-user" }
+        });
+        vi.mocked(api.get).mockResolvedValue({ data: [otro, profile] } as never);
 
-        const profile = await getMyTutorProfile("jwt", makeTutorProfile().user.id);
-
-        expect(profile?.id).toBe("mio");
+        await expect(getMyTutorProfile("jwt", profile.user.id)).resolves.toMatchObject({
+            id: "mio"
+        });
     });
 
     it("devuelve null si no tiene perfil", async () => {
-        vi.mocked(getTutors).mockResolvedValue([]);
+        vi.mocked(api.get).mockResolvedValue({ data: [] } as never);
+
         await expect(getMyTutorProfile("jwt", "sin-perfil")).resolves.toBeNull();
     });
 });

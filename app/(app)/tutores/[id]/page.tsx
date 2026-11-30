@@ -72,13 +72,18 @@ async function TutorProfile({ session, params }: { session: Session } & Pick<Pag
     handleApiError(error, ROUTES.tutor(id));
   }
 
+  const isAdmin = session.user.roles.includes(UserRole.ADMIN);
+  const isStudent = session.user.roles.includes(UserRole.STUDENT);
+  const backHref = isAdmin ? ROUTES.adminTutors : isStudent ? ROUTES.tutors : ROUTES.tutorPanel;
+  const backLabel = isAdmin ? "Volver a verificación" : isStudent ? "Volver a resultados" : "Volver al panel";
+
   return (
     <>
       <Link
-        href={ROUTES.tutors}
+        href={backHref}
         className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
       >
-        <IoChevronBack aria-hidden /> Volver a resultados
+        <IoChevronBack aria-hidden /> {backLabel}
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -122,14 +127,18 @@ async function TutorProfile({ session, params }: { session: Session } & Pick<Pag
                 {formatCOP(tutor.hourlyRate)} <span className="text-base font-medium text-ink-muted">COP / h</span>
               </p>
             </div>
-            <ul className="space-y-1.5 text-sm text-ink-soft">
-              <li>• Pagas solo por el tiempo reservado.</li>
-              <li>• El tutor debe confirmar tu reserva.</li>
-              <li>• Puedes cancelar mientras esté pendiente o confirmada.</li>
-            </ul>
-            <LinkButton href={ROUTES.book(tutor.id)} size="lg" fullWidth>
-              Reservar tutoría
-            </LinkButton>
+            {isStudent && (
+              <>
+                <ul className="space-y-1.5 text-sm text-ink-soft">
+                  <li>• Pagas solo por el tiempo reservado.</li>
+                  <li>• El tutor debe confirmar tu reserva.</li>
+                  <li>• Puedes cancelar mientras esté pendiente o confirmada.</li>
+                </ul>
+                <LinkButton href={ROUTES.book(tutor.id)} size="lg" fullWidth>
+                  Reservar tutoría
+                </LinkButton>
+              </>
+            )}
           </Card>
         </aside>
       </div>
@@ -139,7 +148,11 @@ async function TutorProfile({ session, params }: { session: Session } & Pick<Pag
 
 export default function TutorProfilePage({ params }: PageProps<"/tutores/[id]">) {
   return (
-    <Protected from={ROUTES.tutors} roles={[UserRole.STUDENT]} fallback={<Skeleton className="h-96" />}>
+    <Protected
+      from={ROUTES.tutors}
+      roles={[UserRole.STUDENT, UserRole.TUTOR, UserRole.ADMIN]}
+      fallback={<Skeleton className="h-96" />}
+    >
       {(session) => <TutorProfile session={session} params={params} />}
     </Protected>
   );
