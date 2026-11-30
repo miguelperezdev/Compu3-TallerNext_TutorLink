@@ -1,0 +1,171 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  unit:
+    name: Unit tests + coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build
+        run: pnpm build
+        env:
+          API_URL: http://localhost:9000/tutorlink
+
+      - name: Unit tests with coverage
+        run: pnpm test:cov
+        # TODO: el umbral del 80 % está comentado en vitest.config.mts.
+        # Al descomentarlo, este paso fallará si la cobertura no llega al 80 %.
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e:
+    name: E2E tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:14.3
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: tutorlink
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tutorlink"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Valores efímeros: la base de datos vive solo durante este job.
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: tutorlink
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SYNCHRONIZE: "true"
+      DB_MIGRATIONS_RUN: "false"
+      JWT_SECRET: ${{ secrets.CI_JWT_SECRET || 'ci-jwt-secret' }}
+      JWT_EXPIRES_IN: 1h
+      ADMIN_EMAIL: ${{ vars.CI_ADMIN_EMAIL || 'admin@tutorlink.ci' }}
+      ADMIN_PASSWORD: ${{ secrets.CI_ADMIN_PASSWORD || 'Admin12345' }}
+      ADMIN_FULL_NAME: Admin CI
+      SEED_KEY: ${{ secrets.CI_SEED_KEY || 'ci-seed-key' }}
+      API_URL: http://localhost:9000/tutorlink
+
+    steps:
+      - name: Checkout frontend
+        uses: actions/checkout@v4
+
+      - name: Checkout backend
+        uses: actions/checkout@v4
+        with:
+          repository: JRLegarda/Compu3-TallerNest_TutorLink
+          ref: main
+          path: backend
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
+
+      - name: Start backend
+        working-directory: backend
+        run: nohup node dist/main.js > ../backend.log 2>&1 &
+
+      - name: Wait for backend
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error http://localhost:9000/docs > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "El backend no respondió a tiempo"
+          cat backend.log
+          exit 1
+
+      - name: Seed database
+        run: |
+          curl --fail --show-error \
+            "http://localhost:9000/tutorlink/seed?key=${SEED_KEY}"
+
+      - name: Run E2E tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+      - name: Show backend log on failure
+        if: failure()
+        run: cat backend.log
