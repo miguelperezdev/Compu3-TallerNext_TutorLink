@@ -47,3 +47,8 @@ export async function verifyTutor(token: string, id: string) {
     const { data } = await api.patch<TutorProfile>(`/tutor/${id}/verify`, undefined, withAuth(token));
     return data;
 }
+
+export async function getMyTutorProfile( token : string, userId : string) : Promise<TutorProfile | null>{
+    const tutors = await getTutors(token, { limit: 200 });
+    return tutors.find((tutor) => tutor.user.id === userId) ?? null;
+}
