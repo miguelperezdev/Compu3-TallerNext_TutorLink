@@ -8,12 +8,12 @@ import { UserRole } from "@/interfaces/user.interface";
 import { handleApiError } from "@/lib/api-guard";
 import { ROUTES } from "@/lib/routes";
 import type { Session } from "@/lib/session";
-import { getTutors } from "@/lib/tutor-api";
+import { getTutorsUncached } from "@/lib/tutor-api";
 
 export const metadata: Metadata = { title: "Verificación de tutores" };
 
 async function TutorsContent({ session }: { session: Session }) {
-    const tutors = await getTutors(session.token, { verified: false, limit: 200 }).catch((error) =>
+    const tutors = await getTutorsUncached(session.token, { verified: false, limit: 200 }).catch((error) =>
         handleApiError(error, ROUTES.adminTutors)
     );
 

@@ -7,14 +7,14 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Paginator } from "@/components/ui/Paginator";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { Subject } from "@/interfaces/subject.interface";
+import type { Subject } from "@/interfaces/subject.interface";
 import { UserRole } from "@/interfaces/user.interface";
 import { SUBJECTS_FETCH_LIMIT, SUBJECTS_PAGE_SIZE, parseSubjectSearchParams} from "@/lib/admin-subjects";
 import { handleApiError } from "@/lib/api-guard";
 import { paginate, readParam } from "@/lib/pagination";
 import { ROUTES } from "@/lib/routes";
 import type { Session } from "@/lib/session";
-import { getSubject, getSubjects } from "@/lib/subject-api";
+import { getSubjectUncached, getSubjectsUncached } from "@/lib/subject-api";
 
 export const metadata: Metadata = { title: "Materias" };
 
@@ -26,13 +26,13 @@ async function SubjectsContent({session, searchParams}: { session: Session } & P
     let subjects: Subject[] = [];
     let editing: Subject | null = null;
     try {
-        subjects = await getSubjects(session.token, {
+        subjects = await getSubjectsUncached(session.token, {
             limit: SUBJECTS_FETCH_LIMIT,
             search: filters.q || undefined,
             university: filters.university || undefined,
             semester: filters.semester || undefined
         });
-        if (editId) editing = await getSubject(session.token, editId);
+        if (editId) editing = await getSubjectUncached(session.token, editId);
     } catch (error) {
         handleApiError(error, ROUTES.adminSubjects);
     }
