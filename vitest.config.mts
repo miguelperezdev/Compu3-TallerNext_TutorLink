@@ -17,6 +17,20 @@ export default defineConfig({
         environment: "jsdom",
         setupFiles: ["./test/setup.ts"],
         include: ["**/*.test.{ts,tsx}"],
-        exclude: ["node_modules/**", ".next/**", "e2e/**"]
+        exclude: ["node_modules/**", ".next/**", "e2e/**"],
+        coverage: {
+            provider: "v8",
+            reporter: ["text", "html", "lcov", "json-summary"],
+            reportsDirectory: "./coverage",
+            include: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+            exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts"]
+            // TODO: activar el umbral del 80 % cuando el equipo lo decida.
+            // thresholds: {
+            //     lines: 80,
+            //     functions: 80,
+            //     branches: 80,
+            //     statements: 80
+            // }
+        }
     }
 });
