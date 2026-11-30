@@ -47,10 +47,8 @@ jobs:
         env:
           API_URL: http://localhost:9000/tutorlink
 
-      - name: Unit tests with coverage
+      - name: Unit tests + coverage (fails under 80%)
         run: pnpm test:cov
-        # TODO: el umbral del 80 % está comentado en vitest.config.mts.
-        # Al descomentarlo, este paso fallará si la cobertura no llega al 80 %.
 
       - name: Upload coverage report
         if: always()

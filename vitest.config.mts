@@ -22,15 +22,16 @@ export default defineConfig({
             provider: "v8",
             reporter: ["text", "html", "lcov", "json-summary"],
             reportsDirectory: "./coverage",
-            include: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
-            exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts"]
-            // TODO: activar el umbral del 80 % cuando el equipo lo decida.
-            // thresholds: {
-            //     lines: 80,
-            //     functions: 80,
-            //     branches: 80,
-            //     statements: 80
-            // }
+            // Las páginas y el shell (layout/navegación) se validan con Playwright;
+            // aquí medimos lógica, componentes y Server Actions.
+            include: ["lib/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "app/**/actions.{ts,tsx}"],
+            exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts", "components/layout/**"],
+            thresholds: {
+                lines: 80,
+                functions: 80,
+                branches: 80,
+                statements: 80
+            }
         }
     }
 });
