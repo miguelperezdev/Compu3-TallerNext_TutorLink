@@ -17,6 +17,21 @@ export default defineConfig({
         environment: "jsdom",
         setupFiles: ["./test/setup.ts"],
         include: ["**/*.test.{ts,tsx}"],
-        exclude: ["node_modules/**", ".next/**", "e2e/**"]
+        exclude: ["node_modules/**", ".next/**", "e2e/**"],
+        coverage: {
+            provider: "v8",
+            reporter: ["text", "html", "lcov", "json-summary"],
+            reportsDirectory: "./coverage",
+            // Las páginas y el shell (layout/navegación) se validan con Playwright;
+            // aquí medimos lógica, componentes y Server Actions.
+            include: ["lib/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "app/**/actions.{ts,tsx}"],
+            exclude: ["**/*.test.{ts,tsx}", "**/*.d.ts", "components/layout/**"],
+            thresholds: {
+                lines: 80,
+                functions: 80,
+                branches: 80,
+                statements: 80
+            }
+        }
     }
 });

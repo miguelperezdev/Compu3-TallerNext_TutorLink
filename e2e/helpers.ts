@@ -6,6 +6,8 @@ export const PASSWORD = "Secreta123";
 export const STUDENT_EMAIL = "ana@example.com";
 export const TUTOR_EMAIL = "tutor1@example.com";
 export const TUTOR_NAME = "Carlos Tutor";
+export const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@tutorlink.com";
+export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "tutorlink01";
 
 export async function login(page: Page, email: string, password = PASSWORD) {
     await page.goto("/login");
