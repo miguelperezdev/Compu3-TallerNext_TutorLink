@@ -167,3 +167,12 @@ jobs:
       - name: Show backend log on failure
         if: failure()
         run: cat backend.log
+
+  deploy:
+    name: Deploy to Render
+    needs: [unit, e2e]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Trigger Render deploy
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
