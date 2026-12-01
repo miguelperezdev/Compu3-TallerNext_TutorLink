@@ -9,14 +9,16 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
     error?: string;
 };
 
-export function Input({ label, name, hint, error, className = "", ...props }: InputProps) {
+export function Input({ label, name, id, hint, error, className = "", ...props }: InputProps) {
+    // `id` solo hace falta si dos formularios de la misma pantalla repiten `name`.
+    const fieldId = id ?? name;
     return (
-        <Field label={label} name={name} hint={hint} error={error}>
+        <Field label={label} name={fieldId} hint={hint} error={error}>
             <input
-                id={name}
+                id={fieldId}
                 name={name}
                 aria-invalid={error ? true : undefined}
-                aria-describedby={describedBy(name, hint, error)}
+                aria-describedby={describedBy(fieldId, hint, error)}
                 className={fieldClasses(!!error, className)}
                 {...props}
             />

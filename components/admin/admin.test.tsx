@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { parseSubjectSearchParams } from "@/lib/admin-subjects";
 import { makeSubject, makeTutorProfile, makeUser } from "@/test/fixtures";
@@ -124,5 +125,27 @@ describe("formularios y acciones admin", () => {
         expect(inputs).toHaveLength(2);
         expect(screen.getByRole("button", { name: "Eliminar" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Verificar tutor" })).toBeInTheDocument();
+    });
+
+    it("eliminar una materia pide confirmación y se puede cancelar", async () => {
+        const user = userEvent.setup();
+        render(<DeleteSubjectButton subjectId="s1" />);
+
+        await user.click(screen.getByRole("button", { name: "Eliminar" }));
+        expect(screen.getByRole("button", { name: "Sí, eliminar" })).toHaveAttribute("type", "submit");
+
+        await user.click(screen.getByRole("button", { name: "No, volver" }));
+        expect(screen.queryByRole("button", { name: "Sí, eliminar" })).not.toBeInTheDocument();
+    });
+
+    it("los filtros y el formulario de materia no repiten id (cada etiqueta apunta a su campo)", () => {
+        const { container } = render(
+            <>
+                <SubjectFilters values={parseSubjectSearchParams({})} />
+                <SubjectForm />
+            </>
+        );
+        const ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
+        expect(new Set(ids).size).toBe(ids.length);
     });
 });

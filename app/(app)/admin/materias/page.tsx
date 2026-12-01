@@ -3,6 +3,7 @@ import { SubjectFilters } from "@/components/admin/SubjectFilters";
 import { SubjectForm } from "@/components/admin/SubjectForm";
 import { SubjectsTable } from "@/components/admin/SubjectsTable";
 import { Protected } from "@/components/layout/Protected";
+import { Alert } from "@/components/ui/Alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Paginator } from "@/components/ui/Paginator";
@@ -42,6 +43,9 @@ async function SubjectsContent({session, searchParams}: { session: Session } & P
     return (
         <>
             <PageHeader title="Materias" description="Catálogo curado de materias." />
+            {readParam(params.saved) && (
+                <Alert tone="success" className="mb-6">Cambios guardados en la materia.</Alert>
+            )}
             <SubjectFilters values={filters} />
             <SubjectForm key={editing?.id ?? "new"} subject={editing} />
 
