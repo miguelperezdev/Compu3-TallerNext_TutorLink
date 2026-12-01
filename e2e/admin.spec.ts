@@ -25,7 +25,7 @@ test.describe("Administración", () => {
 
         await expect(page.getByRole("heading", { name: "Materias" })).toBeVisible();
         await expect(page.getByRole("heading", { name: "Nueva materia" })).toBeVisible();
-        await expect(page.getByRole("cell", { name: "Cálculo I" })).toBeVisible();
+        await expect(page.getByRole("cell", { name: "Cálculo I", exact: true }).first()).toBeVisible();
 
         await page.getByRole("link", { name: "Editar" }).first().click();
         await expect(page.getByRole("heading", { name: "Editar materia" })).toBeVisible();
