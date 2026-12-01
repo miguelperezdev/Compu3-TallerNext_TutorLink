@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState, type FormEvent, type ReactNode } from "react";
+import { useActionState, useEffect, useMemo, type ReactNode, type SubmitEvent } from "react";
 import { IoCheckmarkCircle } from "react-icons/io5";
 import { createBookingAction, type BookingFormState } from "@/app/(app)/reservar/[tutorId]/actions";
 import { Input } from "@/components/form-ui/Input";
@@ -10,16 +10,10 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { Subject } from "@/interfaces/subject.interface";
-import {
-    BOOKING_HOURS,
-    bookingHours,
-    bookingTotal,
-    validateSchedule,
-    type ScheduleErrors,
-    type ScheduleInput
-} from "@/lib/booking-utils";
+import { BOOKING_HOURS, bookingHours, bookingTotal, validateSchedule, type ScheduleInput } from "@/lib/booking-utils";
 import { formatCOP, formatDateTime, formatTimeRange } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
+import { initialBookingValues, useBookingDraftStore } from "@/lib/stores/booking-draft";
 
 type Props = {
     tutor: { id: string; fullName: string; hourlyRate: number; subjects: Subject[] };
@@ -27,35 +21,51 @@ type Props = {
     children?: ReactNode;
 };
 
-type Step = "schedule" | "summary";
-
 const initialState: BookingFormState = {};
 const START_HOURS = BOOKING_HOURS.slice(0, -1);
 
 export function BookingForm({ tutor, children }: Props) {
-    const [state, formAction] = useActionState(createBookingAction, initialState);
-    const [step, setStep] = useState<Step>("schedule");
-    const [values, setValues] = useState<ScheduleInput>({
-        subjectId: tutor.subjects.length === 1 ? tutor.subjects[0].id : "",
-        date: "",
-        startTime: "",
-        endTime: ""
-    });
-    const [errors, setErrors] = useState<ScheduleErrors>({});
-    const [range, setRange] = useState<{ startAt: string; endAt: string } | null>(null);
+    const [actionState, formAction] = useActionState(createBookingAction, initialState);
+
+    const initialValues = useMemo(
+        () => initialBookingValues(tutor.subjects.map((subject) => subject.id)),
+        [tutor.subjects]
+    );
+    const tutorId = useBookingDraftStore((state) => state.tutorId);
+    const storeStep = useBookingDraftStore((state) => state.step);
+    const storeValues = useBookingDraftStore((state) => state.values);
+    const storeErrors = useBookingDraftStore((state) => state.errors);
+    const storeRange = useBookingDraftStore((state) => state.range);
+    const start = useBookingDraftStore((state) => state.start);
+    const updateField = useBookingDraftStore((state) => state.updateField);
+    const setErrors = useBookingDraftStore((state) => state.setErrors);
+    const setStep = useBookingDraftStore((state) => state.setStep);
+    const setRange = useBookingDraftStore((state) => state.setRange);
+    const reset = useBookingDraftStore((state) => state.reset);
+
+    useEffect(() => {
+        const current = useBookingDraftStore.getState();
+        if (current.tutorId !== tutor.id) current.start(tutor.id, initialValues);
+    }, [tutor.id, initialValues]);
+
+    useEffect(() => {
+        if (actionState.booking) reset();
+    }, [actionState.booking, reset]);
+
+    const isActive = tutorId === tutor.id;
+    const step = isActive ? storeStep : "schedule";
+    const values = isActive ? storeValues : initialValues;
+    const errors = isActive ? storeErrors : {};
+    const range = isActive ? storeRange : null;
 
     function update(field: keyof ScheduleInput, value: string) {
-        setValues((prev) => {
-            const next = { ...prev, [field]: value };
-            // Si el nuevo inicio deja la hora de fin inválida, se limpia.
-            if (field === "startTime" && next.endTime && next.endTime <= value) next.endTime = "";
-            return next;
-        });
-        setErrors((prev) => ({ ...prev, [field]: undefined }));
+        if (!isActive) start(tutor.id, initialValues);
+        updateField(field, value);
     }
 
-    function handleContinue(event: FormEvent<HTMLFormElement>) {
+    function handleContinue(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!isActive) start(tutor.id, initialValues);
         const result = validateSchedule(
             values,
             tutor.subjects.map((s) => s.id)
@@ -70,10 +80,10 @@ export function BookingForm({ tutor, children }: Props) {
     }
 
     const subject = tutor.subjects.find((s) => s.id === values.subjectId);
-    const serverFieldErrors = Object.values(state.errors ?? {}).filter(Boolean);
+    const serverFieldErrors = Object.values(actionState.errors ?? {}).filter(Boolean);
 
-    if (state.booking) {
-        const { booking } = state;
+    if (actionState.booking) {
+        const { booking } = actionState;
         return (
             <>
                 <PageHeader title="¡Reserva enviada!" description="Te avisaremos cuando el tutor la confirme." />
@@ -114,7 +124,7 @@ export function BookingForm({ tutor, children }: Props) {
                     <input type="hidden" name="startTime" value={values.startTime} />
                     <input type="hidden" name="endTime" value={values.endTime} />
 
-                    {state.error && <Alert tone="danger">{state.error}</Alert>}
+                    {actionState.error && <Alert tone="danger">{actionState.error}</Alert>}
                     {serverFieldErrors.length > 0 && (
                         <Alert tone="danger">Revisa el horario: {serverFieldErrors.join(" ")}</Alert>
                     )}
