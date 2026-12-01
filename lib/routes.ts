@@ -13,6 +13,8 @@ export const ROUTES = {
     tutors: "/tutores",
     tutor: (id: string) => `/tutores/${id}`,
     book: (tutorId: string) => `/reservar/${tutorId}`,
+    bookConfirmation: (tutorId: string, bookingId: string) =>
+        `/reservar/${tutorId}/confirmacion?booking=${bookingId}`,
     bookings: "/mis-tutorias",
     newReview: (bookingId: string) => `/resenas/nueva?booking=${bookingId}`,
 
