@@ -20,6 +20,11 @@ export async function updateUserRoles(token: string, id: string, roles: UserRole
     return data;
 }
 
+export async function activateUser(token: string, id: string) {
+    const { data } = await api.patch<User>(`/user/${id}/activate`, undefined, withAuth(token));
+    return data;
+}
+
 export async function deactivateUser(token: string, id: string) {
     const { data } = await api.delete<{ message: string }>(`/user/${id}`, withAuth(token));
     return data;
