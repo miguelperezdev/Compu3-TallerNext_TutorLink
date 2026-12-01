@@ -1,8 +1,9 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingAction } from "@/app/(app)/reservar/[tutorId]/actions";
 import { makeBooking, makeSubject } from "@/test/fixtures";
+import { useBookingDraftStore } from "@/lib/stores/booking-draft";
 import { BookingForm } from "./BookingForm";
 
 vi.mock("@/app/(app)/reservar/[tutorId]/actions", () => ({ createBookingAction: vi.fn() }));
@@ -35,8 +36,13 @@ async function fillSchedule({ subject = "s1", start = "10:00", end = "12:00" } =
     await userEvent.selectOptions(screen.getByLabelText("Hora de fin"), end);
 }
 
+beforeEach(() => {
+    useBookingDraftStore.getState().reset();
+});
+
 afterEach(() => {
     vi.clearAllMocks();
+    useBookingDraftStore.getState().reset();
 });
 
 describe("BookingForm · paso 1 (horario)", () => {
