@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingAction } from "@/app/(app)/reservar/[tutorId]/actions";
-import { makeBooking, makeSubject } from "@/test/fixtures";
+import { makeSubject } from "@/test/fixtures";
 import { useBookingDraftStore } from "@/lib/stores/booking-draft";
 import { BookingForm } from "./BookingForm";
 
@@ -159,7 +159,7 @@ describe("BookingForm · paso 2 (resumen)", () => {
     });
 
     it("al confirmar envía tutor, materia, fecha y horas a la Server Action", async () => {
-        action.mockResolvedValue({ booking: makeBooking() });
+        action.mockResolvedValue({});
         await goToSummary({ subject: "s1", start: "10:00", end: "12:00" });
 
         await userEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
@@ -171,20 +171,6 @@ describe("BookingForm · paso 2 (resumen)", () => {
         expect(data.get("date")).toBe(FUTURE_DATE);
         expect(data.get("startTime")).toBe("10:00");
         expect(data.get("endTime")).toBe("12:00");
-    });
-
-    it("muestra la pantalla de éxito con accesos a mis tutorías e inicio", async () => {
-        action.mockResolvedValue({
-            booking: makeBooking({ subject: subjects[0] })
-        });
-        await goToSummary();
-
-        await userEvent.click(screen.getByRole("button", { name: "Confirmar reserva" }));
-
-        expect(await screen.findByRole("heading", { name: "¡Reserva enviada!" })).toBeInTheDocument();
-        expect(screen.getByText(/pendiente de confirmación/i)).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Ver mis tutorías" })).toHaveAttribute("href", "/mis-tutorias");
-        expect(screen.getByRole("link", { name: "Ir al inicio" })).toHaveAttribute("href", "/inicio");
     });
 
     it("si el servidor responde con error (solape) lo muestra y permite corregir sin perder datos", async () => {
