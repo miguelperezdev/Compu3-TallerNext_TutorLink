@@ -32,7 +32,8 @@ test.describe("Administración", () => {
         await expect(page.getByLabel("Nombre")).not.toHaveValue("");
 
         await page.getByRole("button", { name: "Guardar materia" }).click();
-        await expect(page).toHaveURL(/\/admin\/materias$/);
+        await expect(page).toHaveURL(/\/admin\/materias\?saved=1$/);
+        await expect(page.getByText("Cambios guardados en la materia.")).toBeVisible();
         await expect(page.getByRole("heading", { name: "Nueva materia" })).toBeVisible();
         await expect(page.getByLabel("Nombre")).toHaveValue("");
     });

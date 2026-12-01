@@ -54,7 +54,9 @@ export async function saveSubjectAction(_prev: SubjectFormState, formData: FormD
 
     updateTag("subjects");
     revalidatePath(ROUTES.adminSubjects);
-    redirect(ROUTES.adminSubjects);
+    // Al editar hay que salir del modo edición (?edit=): la confirmación viaja en la URL.
+    if (id) redirect(`${ROUTES.adminSubjects}?saved=1`);
+    return { done: true };
 }
 
 export type DeleteSubjectState = { error?: string; done?: boolean };

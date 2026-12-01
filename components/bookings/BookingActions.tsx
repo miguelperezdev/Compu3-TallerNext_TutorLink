@@ -1,6 +1,7 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { transitionBookingAction, type TransitionState } from "@/app/(app)/mis-tutorias/actions";
+import { useOptionalBookingsApi } from "@/components/providers/AppStoreProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
@@ -16,6 +17,13 @@ const initialState: TransitionState = {};
 export function BookingActions({ bookingId, actions, reviewed = false }: { bookingId: string; actions: BookingAction[]; reviewed?: boolean }) {
     const [state, formAction, pending] = useActionState(transitionBookingAction, initialState);
     const [confirmingCancel, setConfirmingCancel] = useState(false);
+    const bookingsStore = useOptionalBookingsApi();
+
+    useEffect(() => {
+        if (state.transition) {
+            bookingsStore?.getState().applyStatus(state.transition.bookingId, state.transition.status);
+        }
+    }, [state.transition, bookingsStore]);
 
     if (reviewed) {
         return <Badge tone="success">Calificada</Badge>;

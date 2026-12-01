@@ -11,6 +11,16 @@ export interface User {
     fullName: string;
     isActive: boolean;
     roles: UserRole[];
+    /** Lo envían GET /user/me y el login. */
+    twoFactorEnabled?: boolean;
+}
+
+/** Respuesta de POST /user/2fa/setup. */
+export interface TwoFactorSetup {
+    secret: string;
+    otpauthUrl: string;
+    /** Imagen del QR como data URL. */
+    qrCode: string;
 }
 
 /** Respuesta de POST /user/signup y POST /user/auth. */

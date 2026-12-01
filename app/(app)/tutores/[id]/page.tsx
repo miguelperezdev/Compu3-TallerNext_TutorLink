@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { IoChevronBack, IoChatbubblesOutline } from "react-icons/io5";
 import { Protected } from "@/components/layout/Protected";
+import { RoleGate } from "@/components/providers/RoleGate";
 import { ReviewItem } from "@/components/reviews/ReviewItem";
 import { ReviewSummary } from "@/components/reviews/ReviewSummary";
 import { SubjectChips } from "@/components/tutors/SubjectChips";
@@ -13,12 +14,14 @@ import { Avatar } from "@/components/ui/Avatar";
 import { LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Paginator } from "@/components/ui/Paginator";
 import { Section } from "@/components/ui/Section";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { UserRole } from "@/interfaces/user.interface";
 import { isApiError } from "@/lib/api";
 import { handleApiError } from "@/lib/api-guard";
 import { formatCOP } from "@/lib/format";
+import { REVIEWS_PAGE_SIZE, paginate, readPositiveInt } from "@/lib/pagination";
 import { getTutorReviews } from "@/lib/review-api";
 import { ROUTES } from "@/lib/routes";
 import type { Session } from "@/lib/session";
@@ -26,7 +29,11 @@ import { getTutor } from "@/lib/tutor-api";
 
 export const metadata: Metadata = { title: "Perfil de tutor" };
 
-async function Reviews({ token, tutorId }: { token: string; tutorId: string }) {
+async function Reviews({
+  token,
+  tutorId,
+  searchParams
+}: { token: string; tutorId: string } & Pick<PageProps<"/tutores/[id]">, "searchParams">) {
   // formatRelative usa la hora actual: se marca el render como dinámico (por request).
   await connection();
   let data;
@@ -46,21 +53,29 @@ async function Reviews({ token, tutorId }: { token: string; tutorId: string }) {
     );
   }
 
+  const page = readPositiveInt((await searchParams).page, 1);
+  const { items, current, totalPages } = paginate(data.reviews, page, REVIEWS_PAGE_SIZE);
+
   return (
     <div className="space-y-4">
       <ReviewSummary average={data.average} count={data.count} reviews={data.reviews} />
       <ul className="space-y-3">
-        {data.reviews.map((review) => (
+        {items.map((review) => (
           <li key={review.id}>
             <ReviewItem review={review} />
           </li>
         ))}
       </ul>
+      <Paginator basePath={ROUTES.tutor(tutorId)} page={current} totalPages={totalPages} />
     </div>
   );
 }
 
-async function TutorProfile({ session, params }: { session: Session } & Pick<PageProps<"/tutores/[id]">, "params">) {
+async function TutorProfile({
+  session,
+  params,
+  searchParams
+}: { session: Session } & Pick<PageProps<"/tutores/[id]">, "params" | "searchParams">) {
   const { id } = await params;
 
   let tutor;
@@ -114,7 +129,7 @@ async function TutorProfile({ session, params }: { session: Session } & Pick<Pag
 
           <Section title="Reseñas">
             <Suspense fallback={<Skeleton className="h-40" />}>
-              <Reviews token={session.token} tutorId={tutor.id} />
+              <Reviews token={session.token} tutorId={tutor.id} searchParams={searchParams} />
             </Suspense>
           </Section>
         </div>
@@ -127,8 +142,7 @@ async function TutorProfile({ session, params }: { session: Session } & Pick<Pag
                 {formatCOP(tutor.hourlyRate)} <span className="text-base font-medium text-ink-muted">COP / h</span>
               </p>
             </div>
-            {isStudent && (
-              <>
+            <RoleGate roles={[UserRole.STUDENT]}>
                 <ul className="space-y-1.5 text-sm text-ink-soft">
                   <li>• Pagas solo por el tiempo reservado.</li>
                   <li>• El tutor debe confirmar tu reserva.</li>
@@ -137,8 +151,7 @@ async function TutorProfile({ session, params }: { session: Session } & Pick<Pag
                 <LinkButton href={ROUTES.book(tutor.id)} size="lg" fullWidth>
                   Reservar tutoría
                 </LinkButton>
-              </>
-            )}
+            </RoleGate>
           </Card>
         </aside>
       </div>
@@ -146,14 +159,14 @@ async function TutorProfile({ session, params }: { session: Session } & Pick<Pag
   );
 }
 
-export default function TutorProfilePage({ params }: PageProps<"/tutores/[id]">) {
+export default function TutorProfilePage({ params, searchParams }: PageProps<"/tutores/[id]">) {
   return (
     <Protected
       from={ROUTES.tutors}
       roles={[UserRole.STUDENT, UserRole.TUTOR, UserRole.ADMIN]}
       fallback={<Skeleton className="h-96" />}
     >
-      {(session) => <TutorProfile session={session} params={params} />}
+      {(session) => <TutorProfile session={session} params={params} searchParams={searchParams} />}
     </Protected>
   );
 }

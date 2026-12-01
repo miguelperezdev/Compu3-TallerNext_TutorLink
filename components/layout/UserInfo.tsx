@@ -1,10 +1,11 @@
+"use client";
+import { useCurrentUser } from "@/components/providers/AppStoreProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { primaryRoleLabel } from "@/lib/roles";
-import { getCurrentUser } from "@/lib/session";
 
-/** Tarjeta del usuario conectado (Server Component: lee la cookie `user`). */
-export async function UserInfo() {
-    const user = await getCurrentUser();
+/** Tarjeta del usuario conectado (lee el store de sesión). */
+export function UserInfo() {
+    const user = useCurrentUser();
     if (!user) return null;
 
     return (

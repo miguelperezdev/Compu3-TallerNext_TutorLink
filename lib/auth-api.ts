@@ -1,9 +1,10 @@
 import "server-only";
 import { api, withAuth } from "./api";
-import type { AuthResponse, User } from "@/interfaces/user.interface";
+import type { AuthResponse, TwoFactorSetup, User } from "@/interfaces/user.interface";
 
-export async function login(email: string, password: string) {
-    const { data } = await api.post<AuthResponse>("/user/auth", { email, password });
+export async function login(email: string, password: string, twoFactorCode?: string) {
+    const body = twoFactorCode ? { email, password, twoFactorCode } : { email, password };
+    const { data } = await api.post<AuthResponse>("/user/auth", body);
     return data;
 }
 
@@ -20,4 +21,19 @@ export async function logout(token: string) {
 export async function getMe(token: string) {
     const { data } = await api.get<User>("/user/me", withAuth(token));
     return data;
+}
+
+// --- Segundo factor (TOTP) ---
+
+export async function setupTwoFactor(token: string) {
+    const { data } = await api.post<TwoFactorSetup>("/user/2fa/setup", undefined, withAuth(token));
+    return data;
+}
+
+export async function enableTwoFactor(token: string, code: string) {
+    await api.post("/user/2fa/enable", { code }, withAuth(token));
+}
+
+export async function disableTwoFactor(token: string, code: string) {
+    await api.post("/user/2fa/disable", { code }, withAuth(token));
 }

@@ -1,14 +1,24 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { TwoFactorSettings } from "@/components/account/TwoFactorSettings";
 import { Protected } from "@/components/layout/Protected";
 import { LogoutButton } from "@/components/layout/LogoutButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { handleApiError } from "@/lib/api-guard";
+import { getMe } from "@/lib/auth-api";
 import { ROLE_LABEL } from "@/lib/roles";
 import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Mi cuenta" };
+
+async function Security({ token }: { token: string }) {
+  await connection();
+  const me = await getMe(token).catch((error) => handleApiError(error, ROUTES.profile));
+  return <TwoFactorSettings enabled={Boolean(me.twoFactorEnabled)} />;
+}
 
 export default function ProfilePage() {
   return (
@@ -38,6 +48,9 @@ export default function ProfilePage() {
           </Card>
         )}
       </Protected>
+      <div className="mt-6">
+        <Protected from={ROUTES.profile}>{({ token }) => <Security token={token} />}</Protected>
+      </div>
     </>
   );
 }
