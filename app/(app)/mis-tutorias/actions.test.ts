@@ -31,7 +31,11 @@ describe("transitionBookingAction", () => {
         vi.clearAllMocks();
     });
 
-    it.each(["confirm", "cancel", "complete"])("ejecuta %s con el token y revalida las listas", async (intent) => {
+    it.each([
+        ["confirm", "CONFIRMED"],
+        ["cancel", "CANCELLED"],
+        ["complete", "COMPLETED"]
+    ])("ejecuta %s con el token y revalida las listas", async (intent, status) => {
         vi.mocked(transitionBooking).mockResolvedValue(makeBooking());
 
         const state = await transitionBookingAction({}, formData("booking-1", intent));
@@ -39,7 +43,7 @@ describe("transitionBookingAction", () => {
         expect(transitionBooking).toHaveBeenCalledWith("jwt", "booking-1", intent);
         expect(revalidatePath).toHaveBeenCalledWith("/mis-tutorias");
         expect(revalidatePath).toHaveBeenCalledWith("/inicio");
-        expect(state).toEqual({ done: true });
+        expect(state).toEqual({ done: true, transition: { bookingId: "booking-1", status } });
     });
 
     it("exige sesión de estudiante o tutor", async () => {

@@ -35,3 +35,7 @@ export function readPositiveInt(value: string | string[] | undefined, fallback: 
     const n = Number(readParam(value));
     return Number.isInteger(n) && n > 0 ? n : fallback;
 }
+
+/** Tamaño de página de las listas de reseñas y de tutores pendientes. */
+export const REVIEWS_PAGE_SIZE = 5;
+export const PENDING_TUTORS_PAGE_SIZE = 6;

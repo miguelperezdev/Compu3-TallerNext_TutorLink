@@ -12,12 +12,21 @@ const FILTERS: { label: string; status?: BookingStatus }[] = [
 ];
 
 /** Chips de filtro por estado. El filtro vive en la URL (`?status=`), así el enlace se puede compartir. */
-export function BookingStatusFilter({ current }: { current?: BookingStatus }) {
+export function BookingStatusFilter({
+    current,
+    counts,
+    total
+}: {
+    current?: BookingStatus;
+    counts?: Record<BookingStatus, number>;
+    total?: number;
+}) {
     return (
         <nav aria-label="Filtrar por estado" className="mb-6">
             <ul className="flex flex-wrap gap-2">
                 {FILTERS.map(({ label, status }) => {
                     const active = status === current;
+                    const count = status ? counts?.[status] : total;
                     return (
                         <li key={label}>
                             <Link
@@ -31,6 +40,7 @@ export function BookingStatusFilter({ current }: { current?: BookingStatus }) {
                                 )}
                             >
                                 {label}
+                                {count !== undefined && <span className="ml-1.5 text-xs opacity-70">{count}</span>}
                             </Link>
                         </li>
                     );

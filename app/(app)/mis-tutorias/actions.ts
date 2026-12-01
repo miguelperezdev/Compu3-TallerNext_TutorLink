@@ -6,11 +6,23 @@ import { transitionBooking } from "@/lib/booking-api";
 import { ROUTES } from "@/lib/routes";
 import { requireRole } from "@/lib/session";
 import { UserRole } from "@/interfaces/user.interface";
+import { BookingStatus } from "@/interfaces/booking.interface";
 
-export type TransitionState = { error?: string; done?: boolean };
+export type TransitionState = {
+    error?: string;
+    done?: boolean;
+    /** Cambio aceptado por el backend, para reflejarlo en el store de reservas. */
+    transition?: { bookingId: string; status: BookingStatus };
+};
 
 const TRANSITIONS = ["confirm", "cancel", "complete"] as const;
 type Transition = (typeof TRANSITIONS)[number];
+
+const NEXT_STATUS: Record<Transition, BookingStatus> = {
+    confirm: BookingStatus.CONFIRMED,
+    cancel: BookingStatus.CANCELLED,
+    complete: BookingStatus.COMPLETED
+};
 
 function isTransition(value: string): value is Transition {
     return (TRANSITIONS as readonly string[]).includes(value);
@@ -47,5 +59,5 @@ export async function transitionBookingAction(_prev: TransitionState, formData: 
     // Reservas no se cachean, pero esto invalida el caché de rutas del cliente (lista y "Próximas tutorías").
     revalidatePath(ROUTES.bookings);
     revalidatePath(ROUTES.studentHome);
-    return { done: true };
+    return { done: true, transition: { bookingId: id, status: NEXT_STATUS[intent] } };
 }

@@ -36,6 +36,21 @@ describe("LoginForm", () => {
     });
 });
 
+describe("LoginForm con 2FA", () => {
+    it("pide el código sin borrar la contraseña", async () => {
+        vi.mocked(loginAction).mockResolvedValue({ requiresCode: true, email: "ana@example.com" });
+        render(<LoginForm />);
+
+        await userEvent.type(screen.getByLabelText("Correo electrónico"), "ana@example.com");
+        await userEvent.type(screen.getByLabelText("Contraseña"), "Secreta123");
+        expect(screen.queryByLabelText("Código de verificación")).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Ingresar" }));
+
+        expect(await screen.findByLabelText("Código de verificación")).toBeInTheDocument();
+        expect(screen.getByLabelText("Contraseña")).toHaveValue("Secreta123");
+    });
+});
+
 describe("RegisterForm", () => {
     it("muestra errores por campo", async () => {
         vi.mocked(registerAction).mockResolvedValue({

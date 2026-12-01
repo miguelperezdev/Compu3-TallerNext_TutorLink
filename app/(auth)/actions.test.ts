@@ -44,6 +44,36 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
+describe("loginAction con 2FA", () => {
+    const credentials = { email: "ana@example.com", password: "Secreta123" };
+
+    it("pide el código cuando el backend lo exige", async () => {
+        vi.mocked(login).mockRejectedValue(new ApiError(401, "Two factor code required"));
+        await expect(loginAction({}, formData(credentials))).resolves.toEqual({
+            email: credentials.email,
+            requiresCode: true
+        });
+    });
+
+    it("avisa si el código es incorrecto", async () => {
+        vi.mocked(login).mockRejectedValue(new ApiError(401, "Invalid two factor code"));
+        const state = await loginAction({}, formData({ ...credentials, twoFactorCode: "000000" }));
+        expect(state).toMatchObject({ requiresCode: true, error: expect.stringContaining("no es válido") });
+    });
+
+    it("valida el formato antes de llamar a la API", async () => {
+        const state = await loginAction({}, formData({ ...credentials, twoFactorCode: "12" }));
+        expect(state.requiresCode).toBe(true);
+        expect(login).not.toHaveBeenCalled();
+    });
+
+    it("envía el código e inicia sesión", async () => {
+        vi.mocked(login).mockResolvedValue(auth);
+        await expect(loginAction({}, formData({ ...credentials, twoFactorCode: "123456" }))).rejects.toThrow("REDIRECT:");
+        expect(login).toHaveBeenCalledWith(credentials.email, credentials.password, "123456");
+    });
+});
+
 describe("loginAction", () => {
     it("valida email y contraseña antes de llamar a la API", async () => {
         const state = await loginAction({}, formData({ email: "mal", password: "corta" }));
@@ -58,7 +88,7 @@ describe("loginAction", () => {
             loginAction({}, formData({ email: "ana@example.com", password: "Secreta123", from: "/x" }))
         ).rejects.toThrow("REDIRECT:/inicio");
 
-        expect(login).toHaveBeenCalledWith("ana@example.com", "Secreta123");
+        expect(login).toHaveBeenCalledWith("ana@example.com", "Secreta123", undefined);
         expect(createSession).toHaveBeenCalledWith("jwt", {
             id: auth.id,
             email: auth.email,

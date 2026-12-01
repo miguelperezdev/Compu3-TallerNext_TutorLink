@@ -43,3 +43,35 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Asistentes de IA: son archivos locales de cada quien, no van al repositorio
+.agents/
+.agent/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.windsurf/
+.continue/
+.aider*
+.cursorrules
+.windsurfrules
+.github/copilot-instructions.md
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+Agentes.zip
+
+# Comprimidos, respaldos y temporales
+*.zip
+*.rar
+*.7z
+*.bak
+*.orig
+*.swp
+*~
+~$*
+Thumbs.db
+
+# Logs y variables de entorno locales
+*.log
