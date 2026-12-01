@@ -34,6 +34,17 @@ describe("auth-api", () => {
         await expect(authApi.login("ana@example.com", "Secreta123")).resolves.toEqual(auth);
         await expect(authApi.register("ana@example.com", "Secreta123", "Ana")).resolves.toEqual(auth);
         await authApi.logout("jwt");
+        await authApi.login("ana@example.com", "Secreta123", "123456");
+        await authApi.setupTwoFactor("jwt");
+        await authApi.enableTwoFactor("jwt", "123456");
+        await authApi.disableTwoFactor("jwt", "123456");
+        expect(post).toHaveBeenCalledWith("/user/auth", {
+            email: "ana@example.com",
+            password: "Secreta123",
+            twoFactorCode: "123456"
+        });
+        expect(post).toHaveBeenCalledWith("/user/2fa/enable", { code: "123456" }, expect.anything());
+        expect(post).toHaveBeenCalledWith("/user/2fa/disable", { code: "123456" }, expect.anything());
         await expect(authApi.getMe("jwt")).resolves.toEqual(makeUser());
 
         expect(post).toHaveBeenCalledWith("/user/auth", { email: "ana@example.com", password: "Secreta123" });

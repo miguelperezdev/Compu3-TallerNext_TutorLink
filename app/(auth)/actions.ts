@@ -12,12 +12,15 @@ export type AuthFormState = {
     error?: string;
     /** Errores por campo (registro). */
     errors?: Partial<Record<"email" | "password" | "confirmPassword" | "fullName", string>>;
+    /** La cuenta tiene 2FA: el formulario debe pedir el código. */
+    requiresCode?: boolean;
     /** Valores a rehidratar (nunca la contraseña). */
     email?: string;
     fullName?: string;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE_PATTERN = /^\d{6}$/;
 // Mismos límites que los DTO Login/Register del backend.
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 16;
@@ -34,6 +37,12 @@ function startSession(auth: AuthResponse) {
 export async function loginAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const password = String(formData.get("password") ?? "");
+    const code = String(formData.get("twoFactorCode") ?? "").replace(/\s/g, "");
+    const asksForCode = formData.has("twoFactorCode");
+
+    if (asksForCode && !CODE_PATTERN.test(code)) {
+        return { error: "Escribe los 6 dígitos de tu app de autenticación.", email, requiresCode: true };
+    }
 
     if (!EMAIL_PATTERN.test(email) || password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
         return {
@@ -44,9 +53,16 @@ export async function loginAction(_prev: AuthFormState, formData: FormData): Pro
 
     let auth: AuthResponse;
     try {
-        auth = await login(email, password);
+        auth = await login(email, password, code || undefined);
         await startSession(auth);
     } catch (error) {
+        // Mensajes del backend cuando la contraseña es correcta pero falta o falla el segundo factor.
+        if (isApiError(error) && error.message === "Two factor code required") {
+            return { email, requiresCode: true };
+        }
+        if (isApiError(error) && error.message === "Invalid two factor code") {
+            return { error: "El código no es válido o ya venció. Usa el más reciente.", email, requiresCode: true };
+        }
         if (isApiError(error) && (error.status === 401 || error.status === 400)) {
             return { error: "Correo o contraseña incorrectos.", email };
         }

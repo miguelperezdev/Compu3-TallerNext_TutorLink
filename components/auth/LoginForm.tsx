@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { loginAction, type AuthFormState } from "@/app/(auth)/actions";
 import { Input } from "@/components/form-ui/Input";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -11,6 +11,8 @@ const initialState: AuthFormState = {};
 
 export function LoginForm({ from, expired }: { from?: string; expired?: boolean }) {
     const [state, formAction] = useActionState(loginAction, initialState);
+    // Controlada: así no se borra cuando el servidor pide el código de 2FA.
+    const [password, setPassword] = useState("");
 
     return (
         <form action={formAction} className="flex flex-col gap-4" noValidate>
@@ -39,8 +41,22 @@ export function LoginForm({ from, expired }: { from?: string; expired?: boolean 
                 autoComplete="current-password"
                 minLength={8}
                 maxLength={16}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
                 required
             />
+            {state.requiresCode && (
+                <Input
+                    label="Código de verificación"
+                    name="twoFactorCode"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    hint="Los 6 dígitos que muestra tu app de autenticación."
+                    autoFocus
+                    required
+                />
+            )}
             <SubmitButton pendingText="Ingresando..." fullWidth size="lg">
                 Ingresar
             </SubmitButton>
