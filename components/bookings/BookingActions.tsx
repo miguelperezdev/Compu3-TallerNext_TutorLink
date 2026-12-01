@@ -2,6 +2,7 @@
 import { useActionState, useState } from "react";
 import { transitionBookingAction, type TransitionState } from "@/app/(app)/mis-tutorias/actions";
 import { Alert } from "@/components/ui/Alert";
+import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import type { BookingAction } from "@/lib/booking-utils";
 import { ROUTES } from "@/lib/routes";
@@ -12,9 +13,13 @@ const initialState: TransitionState = {};
  * Botones de una reserva según rol y estado (las calcula el servidor con `getAvailableActions`).
  * Cancelar pide confirmación en la propia tarjeta (sin window.confirm).
  */
-export function BookingActions({ bookingId, actions }: { bookingId: string; actions: BookingAction[] }) {
+export function BookingActions({ bookingId, actions, reviewed = false }: { bookingId: string; actions: BookingAction[]; reviewed?: boolean }) {
     const [state, formAction, pending] = useActionState(transitionBookingAction, initialState);
     const [confirmingCancel, setConfirmingCancel] = useState(false);
+
+    if (reviewed) {
+        return <Badge tone="success">Calificada</Badge>;
+    }
 
     if (actions.length === 0) return null;
 

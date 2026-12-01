@@ -77,6 +77,11 @@ test.describe("Reservas · flujo completo", () => {
         await page.getByRole("button", { name: "Enviar reseña" }).click();
 
         await expect(page.getByRole("heading", { name: "¡Gracias por tu reseña!" })).toBeVisible();
+
+        await page.goto("/mis-tutorias?status=COMPLETED");
+        const reviewed = await findBookingCard(page, slot, "COMPLETED");
+        await expect(reviewed).toContainText("Calificada");
+        await expect(reviewed.getByRole("link", { name: "Calificar" })).toHaveCount(0);
     });
 
     test("el estudiante puede cancelar una reserva pendiente con confirmación", async ({ page }) => {

@@ -37,21 +37,24 @@ afterEach(() => {
 });
 
 describe("saveSubjectAction", () => {
-    it("crea una materia e invalida el catálogo", async () => {
+    it("crea una materia, invalida el catálogo y vuelve a la lista", async () => {
         vi.mocked(createSubject).mockResolvedValue(makeSubject());
 
-        const state = await saveSubjectAction({}, formData({ ...valid, id: "" }));
+        await expect(saveSubjectAction({}, formData({ ...valid, id: "" }))).rejects.toThrow(
+            "REDIRECT:/admin/materias"
+        );
 
         expect(createSubject).toHaveBeenCalledWith("jwt", valid);
         expect(updateTag).toHaveBeenCalledWith("subjects");
         expect(revalidatePath).toHaveBeenCalledWith("/admin/materias");
-        expect(state.done).toBe(true);
     });
 
-    it("actualiza una materia e invalida su tag", async () => {
+    it("actualiza una materia, invalida su tag y vuelve a la lista", async () => {
         vi.mocked(updateSubject).mockResolvedValue(makeSubject());
 
-        await saveSubjectAction({}, formData({ ...valid, id: "s1" }));
+        await expect(saveSubjectAction({}, formData({ ...valid, id: "s1" }))).rejects.toThrow(
+            "REDIRECT:/admin/materias"
+        );
 
         expect(updateSubject).toHaveBeenCalledWith("jwt", "s1", valid);
         expect(updateTag).toHaveBeenCalledWith("subject-s1");
