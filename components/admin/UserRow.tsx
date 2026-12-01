@@ -1,7 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import {deactivateUserAction, updateUserRolesAction,type AdminUserState} from "@/app/(app)/admin/usuarios/actions";
+import {
+    activateUserAction,
+    deactivateUserAction,
+    updateUserRolesAction,
+    type AdminUserState
+} from "@/app/(app)/admin/usuarios/actions";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +22,10 @@ export function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
     );
     const [deactivateState, deactivateAction, deactivatePending] = useActionState(
         deactivateUserAction,
+        initialState
+    );
+    const [activateState, activateAction, activatePending] = useActionState(
+        activateUserAction,
         initialState
     );
 
@@ -43,18 +52,21 @@ export function UserRow({ user, isSelf }: { user: User; isSelf: boolean }) {
             <td className="p-3">
                 {isSelf ? (
                     <span className="text-sm text-ink-muted">Tu propia cuenta</span>
-                ) : (
+                ) : user.isActive ? (
                     <form action={deactivateAction}>
                         <input type="hidden" name="id" value={user.id} />
-                        <Button
-                            type="submit"
-                            size="sm"
-                            variant="danger"
-                            disabled={deactivatePending || !user.isActive}
-                        >
+                        <Button type="submit" size="sm" variant="danger" disabled={deactivatePending}>
                             {deactivatePending ? "Desactivando..." : "Desactivar"}
                         </Button>
                         {deactivateState.error && <Alert tone="danger">{deactivateState.error}</Alert>}
+                    </form>
+                ) : (
+                    <form action={activateAction}>
+                        <input type="hidden" name="id" value={user.id} />
+                        <Button type="submit" size="sm" variant="success" disabled={activatePending}>
+                            {activatePending ? "Activando..." : "Activar"}
+                        </Button>
+                        {activateState.error && <Alert tone="danger">{activateState.error}</Alert>}
                     </form>
                 )}
             </td>

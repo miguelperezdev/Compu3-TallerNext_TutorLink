@@ -58,6 +58,7 @@ describe("user-api", () => {
         await expect(userApi.getUsers("jwt", { limit: 10 })).resolves.toEqual([user]);
         await expect(userApi.getUser("jwt", user.id)).resolves.toEqual(user);
         await expect(userApi.updateUserRoles("jwt", user.id, [UserRole.TUTOR])).resolves.toEqual(user);
+        await expect(userApi.activateUser("jwt", user.id)).resolves.toEqual(user);
         await expect(userApi.deactivateUser("jwt", user.id)).resolves.toEqual({ message: "ok" });
 
         expect(get).toHaveBeenCalledWith("/user", expect.objectContaining({ params: { limit: 10 } }));
@@ -67,6 +68,7 @@ describe("user-api", () => {
             { roles: [UserRole.TUTOR] },
             expect.any(Object)
         );
+        expect(patch).toHaveBeenCalledWith(`/user/${user.id}/activate`, undefined, expect.any(Object));
         expect(remove).toHaveBeenCalledWith(`/user/${user.id}`, expect.any(Object));
     });
 });

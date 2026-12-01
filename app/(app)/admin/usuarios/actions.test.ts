@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidatePath } from "next/cache";
 import { ApiError } from "@/lib/api";
 import { requireRole } from "@/lib/session";
-import { deactivateUser, updateUserRoles } from "@/lib/user-api";
+import { activateUser, deactivateUser, updateUserRoles } from "@/lib/user-api";
 import { UserRole } from "@/interfaces/user.interface";
 import { makeUser } from "@/test/fixtures";
-import { deactivateUserAction, updateUserRolesAction } from "./actions";
+import { activateUserAction, deactivateUserAction, updateUserRolesAction } from "./actions";
 
 vi.mock("next/navigation", () => ({
     redirect: vi.fn((url: string) => {
@@ -16,6 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/user-api", () => ({
     updateUserRoles: vi.fn(),
+    activateUser: vi.fn(),
     deactivateUser: vi.fn()
 }));
 
@@ -123,6 +124,44 @@ describe("deactivateUserAction", () => {
 
         vi.mocked(deactivateUser).mockRejectedValueOnce(new ApiError(401, "expired"));
         await expect(deactivateUserAction({}, formData({ id: "u1" }))).rejects.toThrow(
+            "REDIRECT:/session-expired?from=%2Fadmin%2Fusuarios"
+        );
+    });
+});
+
+describe("activateUserAction", () => {
+    it("activa y revalida", async () => {
+        vi.mocked(activateUser).mockResolvedValue(makeUser({ isActive: true }));
+
+        const state = await activateUserAction({}, formData({ id: "u1" }));
+
+        expect(activateUser).toHaveBeenCalledWith("jwt", "u1");
+        expect(revalidatePath).toHaveBeenCalledWith("/admin/usuarios");
+        expect(state).toEqual({ done: "Usuario activado." });
+    });
+
+    it("rechaza id vacío y maneja errores", async () => {
+        await expect(activateUserAction({}, formData({ id: "" }))).resolves.toEqual({ error: "Usuario inválido." });
+
+        vi.mocked(activateUser).mockRejectedValueOnce(new ApiError(403, "forbidden"));
+        await expect(activateUserAction({}, formData({ id: "u1" }))).resolves.toMatchObject({
+            error: expect.stringMatching(/permiso/i)
+        });
+
+        vi.mocked(activateUser).mockRejectedValueOnce(new ApiError(404, "missing"));
+        await expect(activateUserAction({}, formData({ id: "u1" }))).resolves.toMatchObject({
+            error: expect.stringMatching(/ya no existe/i)
+        });
+
+        vi.mocked(activateUser).mockRejectedValueOnce(new Error("network"));
+        await expect(activateUserAction({}, formData({ id: "u1" }))).resolves.toMatchObject({
+            error: expect.stringMatching(/no pudimos conectar/i)
+        });
+    });
+
+    it("401 redirige a sesión vencida", async () => {
+        vi.mocked(activateUser).mockRejectedValue(new ApiError(401, "expired"));
+        await expect(activateUserAction({}, formData({ id: "u1" }))).rejects.toThrow(
             "REDIRECT:/session-expired?from=%2Fadmin%2Fusuarios"
         );
     });

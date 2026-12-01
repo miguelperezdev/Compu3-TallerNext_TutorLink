@@ -16,6 +16,7 @@ async function TutorsContent({ session }: { session: Session }) {
     const tutors = await getTutorsUncached(session.token, { verified: false, limit: 200 }).catch((error) =>
         handleApiError(error, ROUTES.adminTutors)
     );
+    const pending = tutors.filter((tutor) => !tutor.isVerified);
 
     return (
         <>
@@ -23,14 +24,14 @@ async function TutorsContent({ session }: { session: Session }) {
                 title="Verificación de tutores"
                 description="Revisa los perfiles pendientes y verifícalos cuando corresponda."
             />
-            {tutors.length === 0 ? (
+            {pending.length === 0 ? (
                 <EmptyState
                     title="No hay tutores pendientes"
                     description="Todos los perfiles están verificados."
                 />
             ) : (
                 <ul className="grid gap-4 md:grid-cols-2">
-                    {tutors.map((tutor) => (
+                    {pending.map((tutor) => (
                         <li key={tutor.id}>
                             <AdminTutorCard tutor={tutor} />
                         </li>
