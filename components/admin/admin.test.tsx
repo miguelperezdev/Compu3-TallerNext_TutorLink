@@ -14,6 +14,7 @@ import { VerifyTutorButton } from "./VerifyTutorButton";
 
 vi.mock("@/app/(app)/admin/usuarios/actions", () => ({
     updateUserRolesAction: vi.fn(),
+    activateUserAction: vi.fn(),
     deactivateUserAction: vi.fn()
 }));
 vi.mock("@/app/(app)/admin/materias/actions", () => ({
@@ -93,7 +94,8 @@ describe("UsersTable / UserRow", () => {
 
         expect(screen.getByText("Inactivo")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Guardar roles" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Desactivar" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Activar" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Desactivar" })).not.toBeInTheDocument();
     });
 });
 

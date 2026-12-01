@@ -25,23 +25,32 @@ test.describe("Administración", () => {
 
         await expect(page.getByRole("heading", { name: "Materias" })).toBeVisible();
         await expect(page.getByRole("heading", { name: "Nueva materia" })).toBeVisible();
-        await expect(page.getByRole("cell", { name: "Cálculo I" })).toBeVisible();
+        await expect(page.getByRole("cell", { name: "Cálculo I", exact: true }).first()).toBeVisible();
 
         await page.getByRole("link", { name: "Editar" }).first().click();
         await expect(page.getByRole("heading", { name: "Editar materia" })).toBeVisible();
         await expect(page.getByLabel("Nombre")).not.toHaveValue("");
     });
 
-    test("muestra la verificación de tutores", async ({ page }) => {
+    test("reactiva un estudiante inactivo", async ({ page }) => {
+        await page.goto("/admin/usuarios");
+        const row = page.getByRole("row", { name: /Daniel Ospina/ });
+        await expect(row.getByText("Inactivo")).toBeVisible();
+        await row.getByRole("button", { name: "Activar" }).click();
+        await expect(row.getByRole("button", { name: "Desactivar" })).toBeVisible();
+        await expect(row.getByText("Inactivo")).toHaveCount(0);
+    });
+
+    test("muestra y verifica a los tutores pendientes", async ({ page }) => {
         await page.goto("/admin/tutores");
 
         await expect(page.getByRole("heading", { name: "Verificación de tutores" })).toBeVisible();
-        await expect(
-            page
-                .getByRole("link", { name: "Ver perfil público" })
-                .first()
-                .or(page.getByText("No hay tutores pendientes"))
-        ).toBeVisible();
+        const verify = page.getByRole("button", { name: "Verificar tutor" });
+        await expect(verify).toBeVisible();
+        await expect(page.getByText("Sebastián Rojas")).toBeVisible();
+
+        await verify.click();
+        await expect(page.getByText("No hay tutores pendientes")).toBeVisible();
     });
 
     test("el admin puede ver el perfil público sin el botón de reservar", async ({ page }) => {
