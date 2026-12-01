@@ -30,6 +30,11 @@ test.describe("Administración", () => {
         await page.getByRole("link", { name: "Editar" }).first().click();
         await expect(page.getByRole("heading", { name: "Editar materia" })).toBeVisible();
         await expect(page.getByLabel("Nombre")).not.toHaveValue("");
+
+        await page.getByRole("button", { name: "Guardar materia" }).click();
+        await expect(page).toHaveURL(/\/admin\/materias$/);
+        await expect(page.getByRole("heading", { name: "Nueva materia" })).toBeVisible();
+        await expect(page.getByLabel("Nombre")).toHaveValue("");
     });
 
     test("reactiva un estudiante inactivo", async ({ page }) => {
