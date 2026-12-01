@@ -12,11 +12,27 @@ test("CRUD de materias: crear, validar, listar, editar y eliminar", async ({ pag
     await page.getByRole("button", { name: "Guardar materia" }).click();
     await expect(page.getByRole("alert").first()).toBeVisible();
 
-    await page.getByLabel("Nombre").fill(name);
-    // Los filtros de la lista usan las mismas etiquetas: se escribe en el formulario de la materia.
+    // Tras una validación fallida React resetea el formulario. Recargamos para
+    // empezar de un estado limpio y evitar la carrera entre ese reset y el llenado
+    // (si el reset llega después de escribir "Nombre", se pierde y se envía vacío).
+    await page.goto("/admin/materias");
+    await expect(page.getByRole("heading", { name: "Nueva materia" })).toBeVisible();
+
+    // Los filtros de la lista reutilizan las etiquetas Universidad/Semestre:
+    // todo se limita al formulario de la materia.
     const form = page.locator("form", { has: page.getByRole("button", { name: "Guardar materia" }) });
-    await form.getByLabel("Universidad").fill("ICESI");
-    await form.getByLabel("Semestre").fill("5");
+    const nameInput = form.getByLabel("Nombre");
+    const universityInput = form.getByLabel("Universidad");
+    const semesterInput = form.getByLabel("Semestre");
+
+    await nameInput.fill(name);
+    await universityInput.fill("ICESI");
+    await semesterInput.fill("5");
+    // Confirmar que los valores quedaron antes de enviar (evita un submit vacío).
+    await expect(nameInput).toHaveValue(name);
+    await expect(universityInput).toHaveValue("ICESI");
+    await expect(semesterInput).toHaveValue("5");
+
     await page.getByRole("button", { name: "Guardar materia" }).click();
     await expect(page.getByText("Materia guardada.")).toBeVisible();
 
