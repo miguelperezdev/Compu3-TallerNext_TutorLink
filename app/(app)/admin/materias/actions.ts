@@ -38,10 +38,6 @@ export async function saveSubjectAction(_prev: SubjectFormState, formData: FormD
         } else {
             await createSubject(session.token, values);
         }
-
-        updateTag("subjects");
-        revalidatePath(ROUTES.adminSubjects);
-        return { done: true, values };
     } catch (error) {
         if (isApiError(error)) {
             if (error.status === 401) {
@@ -55,6 +51,10 @@ export async function saveSubjectAction(_prev: SubjectFormState, formData: FormD
         }
         return { error: "No pudimos conectar con el servidor.", values };
     }
+
+    updateTag("subjects");
+    revalidatePath(ROUTES.adminSubjects);
+    redirect(ROUTES.adminSubjects);
 }
 
 export type DeleteSubjectState = { error?: string; done?: boolean };
