@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { ApiError } from "@/lib/api";
 import { createReview } from "@/lib/review-api";
 import { requireRole } from "@/lib/session";
@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
         throw new Error(`REDIRECT:${url}`);
     })
 }));
-vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ updateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("@/lib/session", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/review-api", () => ({ createReview: vi.fn() }));
 
@@ -54,6 +54,7 @@ describe("createReviewAction", () => {
 
         expect(createReview).toHaveBeenCalledWith("jwt", { bookingId: "booking-1", rating: 5, comment: "Excelente tutor" });
         expect(updateTag).toHaveBeenCalledWith("reviews-tutor-profile-9");
+        expect(revalidatePath).toHaveBeenCalledWith("/mis-tutorias");
         expect(state).toEqual({ done: true });
     });
 

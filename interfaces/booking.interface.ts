@@ -19,6 +19,8 @@ export interface Booking {
     startAt: string;
     endAt: string;
     status: BookingStatus;
+    /** Presente cuando la reserva ya fue calificada. */
+    review?: { id: string } | null;
 }
 
 export interface CreateBookingInput {

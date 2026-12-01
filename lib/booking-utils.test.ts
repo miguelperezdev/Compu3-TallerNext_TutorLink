@@ -153,8 +153,17 @@ describe("getAvailableActions", () => {
         expect(getAvailableActions(booking(BookingStatus.CONFIRMED), STUDENT_ID)).toEqual(["cancel"]);
     });
 
-    it("estudiante: completada -> calificar", () => {
+    it("estudiante: completada sin reseña -> calificar", () => {
         expect(getAvailableActions(booking(BookingStatus.COMPLETED), STUDENT_ID)).toEqual(["review"]);
+    });
+
+    it("estudiante: completada con reseña -> sin acciones", () => {
+        expect(
+            getAvailableActions(
+                makeBooking({ status: BookingStatus.COMPLETED, review: { id: "review-1" } }),
+                STUDENT_ID
+            )
+        ).toEqual([]);
     });
 
     it("estudiante: cancelada -> sin acciones", () => {

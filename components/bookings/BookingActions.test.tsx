@@ -44,6 +44,12 @@ describe("BookingActions", () => {
         expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 
+    it("muestra Calificada y oculta Calificar cuando la reserva ya tiene reseña", () => {
+        render(<BookingActions bookingId="b-42" actions={[]} reviewed />);
+        expect(screen.getByText("Calificada")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Calificar" })).not.toBeInTheDocument();
+    });
+
     it("Confirmar envía bookingId e intent=confirm a la Server Action", async () => {
         action.mockResolvedValue({ done: true });
         render(<BookingActions bookingId="b1" actions={["confirm", "cancel"]} />);

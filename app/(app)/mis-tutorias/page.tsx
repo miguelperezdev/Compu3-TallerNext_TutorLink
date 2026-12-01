@@ -85,6 +85,7 @@ async function MyBookings({ session, searchParams }: { session: Session } & Pick
                     <BookingActions
                       bookingId={booking.id}
                       actions={getAvailableActions(booking, session.user.id)}
+                      reviewed={Boolean(booking.review)}
                     />
                   }
                 />

@@ -43,7 +43,7 @@ export function getAvailableActions(booking: Booking, viewerId: string): Booking
     }
 
     if (status === BookingStatus.PENDING || status === BookingStatus.CONFIRMED) return ["cancel"];
-    if (status === BookingStatus.COMPLETED) return ["review"];
+    if (status === BookingStatus.COMPLETED) return booking.review ? [] : ["review"];
     return [];
 }
 
