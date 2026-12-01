@@ -1,5 +1,5 @@
 "use server";
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { isApiError } from "@/lib/api";
 import { parseRating, validateReview, type ReviewErrors } from "@/lib/review-utils";
@@ -36,6 +36,7 @@ export async function createReviewAction(_prev: ReviewFormState, formData: FormD
         const review = await createReview(session.token, { bookingId, rating, comment });
         // La lista de reseñas y el promedio del tutor están cacheados con este tag.
         updateTag(`reviews-${review.tutorProfile.id}`);
+        revalidatePath(ROUTES.bookings);
         return { done: true };
     } catch (error) {
         if (isApiError(error)) {
