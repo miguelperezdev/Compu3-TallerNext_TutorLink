@@ -59,10 +59,6 @@ async function NewReview({ session, searchParams }: { session: Session } & Pick<
     );
   }
 
-  if (booking.review) {
-    return <NotReviewable description="Ya calificaste esta tutoría." />;
-  }
-
   return (
     <>
       <Link
