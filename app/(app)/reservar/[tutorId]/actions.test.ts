@@ -47,15 +47,17 @@ describe("createBookingAction", () => {
 
     it("exige rol estudiante", async () => {
         vi.mocked(createBooking).mockResolvedValue(makeBooking());
-        await createBookingAction({}, formData());
+        await expect(createBookingAction({}, formData())).rejects.toThrow("REDIRECT:/reservar/");
         expect(requireRole).toHaveBeenCalledWith(["student"], `/reservar/${TUTOR_ID}`);
     });
 
-    it("crea la reserva con fechas ISO en UTC y devuelve la reserva", async () => {
+    it("crea la reserva con fechas ISO en UTC y redirige a la confirmación", async () => {
         const booking = makeBooking();
         vi.mocked(createBooking).mockResolvedValue(booking);
 
-        const state = await createBookingAction({}, formData());
+        await expect(createBookingAction({}, formData())).rejects.toThrow(
+            `REDIRECT:/reservar/${TUTOR_ID}/confirmacion?booking=${booking.id}`
+        );
 
         expect(createBooking).toHaveBeenCalledWith("jwt", {
             tutorProfileId: TUTOR_ID,
@@ -63,8 +65,6 @@ describe("createBookingAction", () => {
             startAt: "2026-12-09T15:00:00.000Z",
             endAt: "2026-12-09T17:00:00.000Z"
         });
-        expect(state.booking).toBe(booking);
-        expect(state.error).toBeUndefined();
     });
 
     it("no llama a la API si el horario es inválido (pasado)", async () => {

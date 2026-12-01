@@ -7,7 +7,6 @@ import { ROUTES } from "@/lib/routes";
 import { requireRole } from "@/lib/session";
 import { getTutor } from "@/lib/tutor-api";
 import { UserRole } from "@/interfaces/user.interface";
-import type { Booking } from "@/interfaces/booking.interface";
 
 export type BookingFormState = {
     /** Error general (409 solape, 400 regla de negocio, red...). */
@@ -16,8 +15,6 @@ export type BookingFormState = {
     errors?: ScheduleErrors;
     /** Valores a rehidratar al fallar. */
     values?: { subjectId: string; date: string; startTime: string; endTime: string };
-    /** Reserva creada (pantalla de éxito). */
-    booking?: Booking;
 };
 
 const NETWORK_ERROR = "No pudimos conectar con el servidor. Inténtalo de nuevo en unos segundos.";
@@ -34,6 +31,8 @@ export async function createBookingAction(_prev: BookingFormState, formData: For
     // Las Server Actions se saltan el proxy: se revalida sesión y rol aquí.
     const session = await requireRole([UserRole.STUDENT], ROUTES.book(tutorProfileId));
 
+    let bookingId = "";
+
     try {
         // La materia se valida contra el tutor real (no contra datos que manda el navegador).
         const tutor = await getTutor(session.token, tutorProfileId);
@@ -49,7 +48,7 @@ export async function createBookingAction(_prev: BookingFormState, formData: For
             startAt,
             endAt
         });
-        return { booking, values };
+        bookingId = booking.id;
     } catch (error) {
         if (error instanceof ApiError || isApiError(error)) {
             if (error.status === 401) {
@@ -70,4 +69,6 @@ export async function createBookingAction(_prev: BookingFormState, formData: For
         }
         return { error: NETWORK_ERROR, values };
     }
+
+    redirect(ROUTES.bookConfirmation(tutorProfileId, bookingId));
 }
